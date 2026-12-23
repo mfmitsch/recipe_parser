@@ -1,0 +1,20 @@
+app = "simmer-recipes"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  DB_PATH = "/data/recipes.db"
+  PORT = "8000"
+
+[mounts]
+  source = "simmer_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0

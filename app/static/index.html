@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Simmer — Simple Recipes</title>
+    <meta
+      name="description"
+      content="Paste a recipe link to strip the fluff and save just the ingredients and simplified steps."
+    />
+    <meta name="theme-color" content="#FAF8F5" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Simmer" />
+
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/static/icon.svg" />
+    <link rel="apple-touch-icon" href="/static/icon-192.png" />
+    <link rel="stylesheet" href="/static/styles.css?v=5" />
+  </head>
+  <body>
+    <div id="offline-banner" class="offline-banner" hidden>
+      Offline — viewing cached recipes
+    </div>
+
+    <div id="auth-gate" class="auth-gate" hidden>
+      <div class="auth-card">
+        <h1 class="brand-title">Simmer</h1>
+        <p class="auth-subtitle">Enter your passcode to access saved recipes.</p>
+        <form id="auth-form" class="auth-form">
+          <input
+            id="auth-input"
+            type="password"
+            placeholder="Passcode"
+            autocomplete="current-password"
+            required
+          />
+          <button type="submit" class="btn-primary">Unlock</button>
+        </form>
+        <p id="auth-error" class="error-text" hidden></p>
+      </div>
+    </div>
+
+    <div id="app" class="app-shell">
+      <!-- HOME VIEW -->
+      <main id="home-view" class="view">
+        <header class="home-header">
+          <div class="brand-row">
+            <img src="/static/icon.svg" alt="" class="brand-mark" width="28" height="28" />
+            <h1 class="brand-title">Simmer</h1>
+          </div>
+          <p class="brand-tagline">Just the ingredients and simplified steps.</p>
+        </header>
+
+        <section class="parse-section" aria-label="Add recipe">
+          <div class="input-mode-tabs" role="tablist" aria-label="Recipe input method">
+            <button
+              id="tab-url"
+              type="button"
+              role="tab"
+              class="input-tab active"
+              data-input-mode="url"
+              aria-selected="true"
+            >
+              Link
+            </button>
+            <button
+              id="tab-text"
+              type="button"
+              role="tab"
+              class="input-tab"
+              data-input-mode="text"
+              aria-selected="false"
+            >
+              Paste Text
+            </button>
+            <button
+              id="tab-photos"
+              type="button"
+              role="tab"
+              class="input-tab"
+              data-input-mode="photos"
+              aria-selected="false"
+            >
+              Photos
+            </button>
+          </div>
+
+          <!-- URL FORM -->
+          <form id="parse-form" class="parse-form" novalidate>
+            <label for="url-input" class="sr-only">Recipe URL</label>
+            <input
+              id="url-input"
+              type="url"
+              inputmode="url"
+              placeholder="Paste a recipe link…"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              required
+            />
+            <button id="parse-btn" type="submit" class="btn-primary">
+              <span class="btn-label">Parse</span>
+              <span class="spinner" aria-hidden="true"></span>
+            </button>
+          </form>
+
+          <!-- PASTE TEXT FORM -->
+          <form id="parse-text-form" class="alt-parse-form" hidden novalidate>
+            <label for="recipe-text-input" class="sr-only">Recipe text</label>
+            <textarea
+              id="recipe-text-input"
+              class="recipe-textarea"
+              rows="6"
+              placeholder="Paste copied recipe text (ingredients &amp; steps)…"
+              required
+            ></textarea>
+            <div class="alt-form-footer">
+              <input
+                id="text-source-url"
+                type="url"
+                inputmode="url"
+                class="optional-url-input"
+                placeholder="Source link (optional)"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+              />
+              <button id="parse-text-btn" type="submit" class="btn-primary">
+                <span class="btn-label">Parse Text</span>
+                <span class="spinner" aria-hidden="true"></span>
+              </button>
+            </div>
+          </form>
+
+          <!-- MULTI-PHOTO / SCREENSHOT FORM -->
+          <form id="parse-photos-form" class="alt-parse-form" hidden novalidate>
+            <div id="photo-dropzone" class="photo-dropzone">
+              <input
+                id="photo-file-input"
+                type="file"
+                accept="image/*"
+                multiple
+                class="sr-only"
+              />
+              <div class="photo-dropzone-copy">
+                <p class="photo-dropzone-title">Add recipe photos or screenshots</p>
+                <p class="photo-dropzone-sub">
+                  Pick multiple screenshots, cookbook pages, or both sides of a note card (up to 8). You can also paste images here.
+                </p>
+              </div>
+              <button id="add-photos-btn" type="button" class="btn-secondary btn-sm">
+                Choose / Take Photos
+              </button>
+            </div>
+
+            <div id="photo-preview-wrap" class="photo-preview-wrap" hidden>
+              <div class="photo-preview-header">
+                <span id="photo-count-label" class="photo-count-label"></span>
+                <button id="clear-photos-btn" type="button" class="text-link">Clear all</button>
+              </div>
+              <ul id="photo-preview-grid" class="photo-preview-grid"></ul>
+            </div>
+
+            <div class="alt-form-footer">
+              <input
+                id="photos-source-url"
+                type="url"
+                inputmode="url"
+                class="optional-url-input"
+                placeholder="Source link (optional)"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+              />
+              <button id="parse-photos-btn" type="submit" class="btn-primary" disabled>
+                <span class="btn-label">Parse Photos</span>
+                <span class="spinner" aria-hidden="true"></span>
+              </button>
+            </div>
+          </form>
+
+          <p id="parse-status" class="status-text" role="status" aria-live="polite" hidden></p>
+          <div id="parse-error-box" class="error-box" role="alert" hidden>
+            <p id="parse-error" class="error-text-inner"></p>
+            <div id="parse-fallback-actions" class="fallback-actions" hidden>
+              <button id="fallback-text-btn" type="button" class="btn-subtle-ghost">
+                Paste text instead
+              </button>
+              <button id="fallback-photos-btn" type="button" class="btn-subtle-ghost">
+                Upload screenshots instead
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="saved-section" aria-label="Saved recipes">
+          <div id="shopping-bar" class="shopping-bar" hidden>
+            <div class="shopping-bar-info">
+              <span id="shopping-bar-count" class="shopping-bar-count"></span>
+            </div>
+            <div class="shopping-bar-actions">
+              <button id="open-grocery-list-btn" type="button" class="btn-primary btn-sm">
+                Grocery List
+              </button>
+              <button id="clear-shopping-btn" type="button" class="btn-subtle-ghost">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div class="section-header">
+            <h2 class="section-title">Saved Recipes</h2>
+            <span id="recipe-count" class="section-count"></span>
+          </div>
+
+          <ul id="recipe-list" class="recipe-list"></ul>
+
+          <div id="empty-state" class="empty-state" hidden>
+            <p class="empty-title">No saved recipes yet</p>
+            <p class="empty-copy">
+              Paste any recipe URL above to strip the intro and ads and save a clean copy here.
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <!-- RECIPE DETAIL VIEW -->
+      <article id="detail-view" class="view" hidden>
+        <header class="detail-topbar">
+          <button id="back-btn" type="button" class="icon-btn back-btn" aria-label="Back to saved recipes">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            <span>Recipes</span>
+          </button>
+
+          <div class="detail-actions">
+            <button id="detail-list-btn" type="button" class="list-pill-btn">
+              + List
+            </button>
+            <a
+              id="detail-source-link"
+              class="text-link"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Original ↗
+            </a>
+            <button id="delete-btn" type="button" class="icon-btn danger-btn" aria-label="Delete recipe">
+              Delete
+            </button>
+          </div>
+        </header>
+
+        <div id="delete-confirm" class="delete-confirm" hidden>
+          <span>Delete this recipe?</span>
+          <div class="delete-confirm-actions">
+            <button id="confirm-delete-btn" type="button" class="btn-danger-solid">Delete</button>
+            <button id="cancel-delete-btn" type="button" class="btn-ghost">Cancel</button>
+          </div>
+        </div>
+
+        <div class="recipe-header">
+          <h1 id="detail-title" class="recipe-title"></h1>
+          <div id="detail-meta" class="recipe-meta" hidden></div>
+          <p id="detail-overview" class="recipe-overview" hidden></p>
+          <div class="view-controls">
+            <div class="sort-toggle" role="group" aria-label="Ingredient view mode">
+              <button
+                id="sort-by-step-btn"
+                type="button"
+                class="sort-toggle-btn active"
+                data-mode="step"
+                aria-pressed="true"
+              >
+                By Step
+              </button>
+              <button
+                id="sort-by-aisle-btn"
+                type="button"
+                class="sort-toggle-btn"
+                data-mode="aisle"
+                aria-pressed="false"
+              >
+                By Grocery Aisle
+              </button>
+            </div>
+            <nav id="detail-parts-nav" class="parts-nav" aria-label="Recipe parts" hidden></nav>
+          </div>
+        </div>
+
+        <div id="detail-sections" class="recipe-sections"></div>
+      </article>
+
+      <!-- CUMULATIVE GROCERY LIST VIEW -->
+      <section id="grocery-view" class="view" hidden>
+        <header class="detail-topbar">
+          <button id="grocery-back-btn" type="button" class="icon-btn back-btn" aria-label="Back to saved recipes">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            <span>Recipes</span>
+          </button>
+
+          <div class="detail-actions">
+            <button id="grocery-clear-btn" type="button" class="icon-btn danger-btn">
+              Clear list
+            </button>
+          </div>
+        </header>
+
+        <div class="recipe-header">
+          <h1 class="recipe-title">Grocery List</h1>
+          <p id="grocery-subtitle" class="grocery-subtitle"></p>
+          <div id="grocery-recipe-chips" class="grocery-recipe-chips"></div>
+
+          <div class="grocery-export-bar">
+            <button id="copy-notes-btn" type="button" class="btn-primary">
+              Copy for Notes
+            </button>
+            <button id="share-notes-btn" type="button" class="btn-secondary" hidden>
+              Share to Notes
+            </button>
+          </div>
+          <p id="grocery-export-status" class="export-status" role="status" aria-live="polite" hidden></p>
+          <p class="grocery-hint">
+            Tap items you already have at home to cross them off — only unchecked items are exported.
+          </p>
+        </div>
+
+        <p id="grocery-error" class="error-text" role="alert" hidden></p>
+        <div id="grocery-aisles" class="aisle-groups"></div>
+
+        <div id="grocery-empty" class="empty-state" hidden>
+          <p class="empty-title">Your grocery list is empty</p>
+          <p class="empty-copy">
+            Go back to Saved Recipes and tap <strong>+ List</strong> on any recipes you want to shop for.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <script src="/static/app.js?v=5" defer></script>
+  </body>
+</html>
